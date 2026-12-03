@@ -31,10 +31,28 @@ if ($Target -eq "genesis" -or $Target -eq "both") {
         Write-Host "Backing up original Genesis to $backupDir ..." -ForegroundColor Yellow
         robocopy $GenesisDest $backupDir /E /XD .git backups dist node_modules /NFL /NDL /NJH /NJS | Out-Null
 
-        Write-Host "Syncing GenSol\genesis -> Original Genesis ..." -ForegroundColor Yellow
+        Write-Host "Syncing GenSol\genesis -> Original Genesis (stripping GenSol bridge hook) ..." -ForegroundColor Yellow
         robocopy "$repoRoot\genesis" $GenesisDest /E /XD .git backups dist node_modules /XF gensol_bridge.ts /NFL /NDL /NJH /NJS | Out-Null
         if ($LASTEXITCODE -gt 7) { throw "Robocopy failed for Genesis with exit code $LASTEXITCODE" }
-        Write-Host "  Original Genesis updated safely!" -ForegroundColor Green
+
+        # Strip the GenSol-only bridge hook from original main.ts so original Genesis stays 100% standalone
+        $destMainTs = Join-Path $GenesisDest "src\main.ts"
+        if (Test-Path $destMainTs) {
+            $c = Get-Content -Path $destMainTs -Raw
+            $c = $c -replace '\r?\nimport \{ initGenSolBridge \} from "\./gensol_bridge\.ts";', ''
+            $c = $c -replace '(?s)\r?\n  initGenSolBridge\(\{.*?\}\);\r?\n', "`r`n"
+            Set-Content -Path $destMainTs -Value $c -NoNewline
+        }
+
+        Write-Host "  Verifying original Genesis build (deno task check)..." -ForegroundColor Yellow
+        Push-Location $GenesisDest
+        try {
+            deno task check | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Original Genesis typecheck failed! Backup is at: $backupDir" }
+        } finally {
+            Pop-Location
+        }
+        Write-Host "  Original Genesis updated & verified!" -ForegroundColor Green
     } else {
         Write-Warning "Original Genesis folder not found at $GenesisDest"
     }
