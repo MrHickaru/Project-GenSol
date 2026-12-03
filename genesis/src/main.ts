@@ -38,6 +38,7 @@ import {
   stepWorld,
 } from "./sim/world.ts";
 import { HudController } from "./ui/hud.ts";
+import { initGenSolBridge } from "./gensol_bridge.ts";
 
 function main(): void {
   const canvas = document.getElementById("world-canvas") as HTMLCanvasElement;
@@ -437,6 +438,12 @@ function main(): void {
 
     requestAnimationFrame(loop);
   };
+
+  initGenSolBridge({
+    getWorld: () => world,
+    showToast: (msg) => hud.showToast(msg),
+    markTerrainDirty: () => renderer.markTerrainDirty(),
+  });
 
   requestAnimationFrame(loop);
 }
