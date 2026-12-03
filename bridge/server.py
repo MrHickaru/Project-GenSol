@@ -70,24 +70,32 @@ CHAT_ACTION_GUIDE = (
     "You are watching the Creator's living 2D valley in Project Genesis and can directly perform divine actions "
     "with your glowing Spirit Cursor! Whenever the Creator asks you to do or place something in the valley, "
     "reply naturally and include one or more action tags at the end of your message in this exact format:\n"
-    "  [ACTION: food]   (place golden berries, 4 devotion)\n"
-    "  [ACTION: tree]   (plant a fruit tree, 6 devotion)\n"
-    "  [ACTION: water]  (create/expand water pond, 8 devotion)\n"
-    "  [ACTION: heal]   (heal the most hurt being, 8 devotion)\n"
-    "  [ACTION: rain]   (summon rain, 12 devotion)\n"
-    "  [ACTION: smite]  (smite a Wild Stalker, 10 devotion)\n"
-    "  [ACTION: spawn]  (spawn a new being, 15 devotion)\n"
-    "You may repeat a tag up to 3 times if asked for several (e.g. [ACTION: food] [ACTION: food]). "
+    "  [ACTION: food xN]   (place N golden berries, 4 devotion each)\n"
+    "  [ACTION: tree xN]   (plant N fruit trees, 6 devotion each)\n"
+    "  [ACTION: water xN]  (create/expand N water tiles, 8 devotion each)\n"
+    "  [ACTION: heal xN]   (heal N hurt beings, 8 devotion each)\n"
+    "  [ACTION: rain]      (summon rain, 12 devotion)\n"
+    "  [ACTION: smite xN]  (smite N Wild Stalkers, 10 devotion each)\n"
+    "  [ACTION: spawn xN]  (spawn N new beings, 15 devotion each)\n"
+    "Example: if the Creator asks for 10 food items, include [ACTION: food x10]. "
     "Only include [ACTION: ...] tags when you intend to act in the valley right now."
 )
 
-_ACTION_TAG_RE = re.compile(r"\[ACTION:\s*(food|tree|water|heal|rain|smite|spawn)\s*\]", re.IGNORECASE)
+_ACTION_TAG_RE = re.compile(
+    r"\[ACTION:\s*(food|tree|water|heal|rain|smite|spawn)(?:\s*x?\s*(\d+))?\s*\]",
+    re.IGNORECASE,
+)
 
 
 def _extract_actions(text: str) -> tuple[str, list[str]]:
-    actions = [m.group(1).lower() for m in _ACTION_TAG_RE.finditer(text)]
+    actions: list[str] = []
+    for m in _ACTION_TAG_RE.finditer(text):
+        act = m.group(1).lower()
+        count = int(m.group(2)) if m.group(2) else 1
+        count = max(1, min(count, 20))
+        actions.extend([act] * count)
     cleaned = _ACTION_TAG_RE.sub("", text).strip()
-    return cleaned, actions[:5]
+    return cleaned, actions[:20]
 
 
 def _extract_json(raw: str) -> dict[str, Any] | None:
