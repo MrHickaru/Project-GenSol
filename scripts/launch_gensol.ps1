@@ -14,16 +14,14 @@ $bridgeProc = Start-Process -FilePath "python" -ArgumentList "`"$bridgeScript`""
 Write-Host "Starting Project Genesis (http://127.0.0.1:5173)..." -ForegroundColor Yellow
 $genesisProc = Start-Process -FilePath "deno" -ArgumentList "task dev" -WorkingDirectory $genesisDir -PassThru -WindowStyle Minimized
 
-# 3. Wait for Genesis server to come online
-$ready = $false
-for ($i = 0; $i -lt 25; $i++) {
-    try {
-        $null = Invoke-WebRequest -Uri "http://127.0.0.1:5173" -UseBasicParsing -TimeoutSec 1
-        $ready = $true
-        break
-    } catch {
-        Start-Sleep -Milliseconds 400
-    }
+# 3. Wait for both Genesis and Soluna Bridge to come online
+for ($i = 0; $i -lt 30; $i++) {
+    $genOk = $false
+    $bridgeOk = $false
+    try { $null = Invoke-WebRequest -Uri "http://127.0.0.1:5173" -UseBasicParsing -TimeoutSec 1; $genOk = $true } catch {}
+    try { $null = Invoke-WebRequest -Uri "http://127.0.0.1:8765/health" -UseBasicParsing -TimeoutSec 1; $bridgeOk = $true } catch {}
+    if ($genOk -and $bridgeOk) { break }
+    Start-Sleep -Milliseconds 400
 }
 
 # 4. Open in a clean standalone Windows desktop window (Edge/Chrome --app mode)

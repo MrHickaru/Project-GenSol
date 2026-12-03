@@ -443,6 +443,13 @@ function main(): void {
     getWorld: () => world,
     showToast: (msg) => hud.showToast(msg),
     markTerrainDirty: () => renderer.markTerrainDirty(),
+    worldToScreen: (wx, wy) => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (wx - camera.x) * camera.zoom + rect.width * 0.5 + rect.left,
+        y: (wy - camera.y) * camera.zoom + rect.height * 0.5 + rect.top,
+      };
+    },
   });
 
   requestAnimationFrame(loop);

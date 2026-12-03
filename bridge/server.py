@@ -65,6 +65,31 @@ def _format_world_brief(world: dict[str, Any] | None) -> str:
     )
 
 
+CHAT_ACTION_GUIDE = (
+    "[GenSol Valley Controls — Active Capability]\n"
+    "You are watching the Creator's living 2D valley in Project Genesis and can directly perform divine actions "
+    "with your glowing Spirit Cursor! Whenever the Creator asks you to do or place something in the valley, "
+    "reply naturally and include one or more action tags at the end of your message in this exact format:\n"
+    "  [ACTION: food]   (place golden berries, 4 devotion)\n"
+    "  [ACTION: tree]   (plant a fruit tree, 6 devotion)\n"
+    "  [ACTION: water]  (create/expand water pond, 8 devotion)\n"
+    "  [ACTION: heal]   (heal the most hurt being, 8 devotion)\n"
+    "  [ACTION: rain]   (summon rain, 12 devotion)\n"
+    "  [ACTION: smite]  (smite a Wild Stalker, 10 devotion)\n"
+    "  [ACTION: spawn]  (spawn a new being, 15 devotion)\n"
+    "You may repeat a tag up to 3 times if asked for several (e.g. [ACTION: food] [ACTION: food]). "
+    "Only include [ACTION: ...] tags when you intend to act in the valley right now."
+)
+
+_ACTION_TAG_RE = re.compile(r"\[ACTION:\s*(food|tree|water|heal|rain|smite|spawn)\s*\]", re.IGNORECASE)
+
+
+def _extract_actions(text: str) -> tuple[str, list[str]]:
+    actions = [m.group(1).lower() for m in _ACTION_TAG_RE.finditer(text)]
+    cleaned = _ACTION_TAG_RE.sub("", text).strip()
+    return cleaned, actions[:5]
+
+
 def _extract_json(raw: str) -> dict[str, Any] | None:
     text = raw.strip()
     if text.startswith("```"):
@@ -98,11 +123,12 @@ class GenSolRuntime:
             personality_store=PersonalityStore(self.config.personality_path),
         )
 
-    def chat(self, message: str, world: dict[str, Any] | None) -> str:
+    def chat(self, message: str, world: dict[str, Any] | None) -> tuple[str, list[str]]:
         brief = _format_world_brief(world)
-        prompt = f"{brief}\nCreator: {message}"
+        prompt = f"{CHAT_ACTION_GUIDE}\n{brief}\nCreator: {message}"
         with self.lock:
-            return self.core.respond(prompt)
+            raw_reply = self.core.respond(prompt)
+        return _extract_actions(raw_reply)
 
     def decide(self, world: dict[str, Any]) -> dict[str, str]:
         brief = _format_world_brief(world)
@@ -174,10 +200,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 if not msg:
                     self._send_json(400, {"error": "Empty message"})
                     return
-                reply = RUNTIME.chat(msg, data.get("world"))
+                reply, actions = RUNTIME.chat(msg, data.get("world"))
                 self._send_json(
                     200,
-                    {"reply": reply, "name": RUNTIME.core.identity.display_name},
+                    {
+                        "reply": reply,
+                        "actions": actions,
+                        "name": RUNTIME.core.identity.display_name,
+                    },
                 )
                 return
 
