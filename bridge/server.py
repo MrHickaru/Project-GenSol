@@ -127,8 +127,9 @@ class GenSolRuntime:
         brief = _format_world_brief(world)
         prompt = f"{CHAT_ACTION_GUIDE}\n{brief}\nCreator: {message}"
         with self.lock:
-            raw_reply = self.core.respond(prompt)
-        return _extract_actions(raw_reply)
+            resp = self.core.respond(prompt)
+        raw_text = resp.text if hasattr(resp, "text") else str(resp)
+        return _extract_actions(raw_text)
 
     def decide(self, world: dict[str, Any]) -> dict[str, str]:
         brief = _format_world_brief(world)
