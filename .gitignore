@@ -1,0 +1,23 @@
+# Soluna evolving local state & secrets (NEVER push to GitHub)
+soluna/data/
+soluna/.env
+soluna/backups/
+
+# Genesis build & local backups
+genesis/dist/
+genesis/backups/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node / Deno
+node_modules/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
